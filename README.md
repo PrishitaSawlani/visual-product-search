@@ -7,8 +7,8 @@ Results come in two groups: the same category, then similar designs from other c
 
 ![Home page](screenshots/home.png)
 ![Search results](screenshots/results.png)
-![Search results](screenshots/results.png)
-![Search results](screenshots/results.png)
+![Search results](screenshots/result6.png)
+![Search results](screenshots/result7.png)
 
 ## Run
 
