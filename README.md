@@ -3,6 +3,11 @@
 Find similar products from a photo, using FastAPI, CLIP and DINOv2.
 Results come in two groups: the same category, then similar designs from other categories.
 
+## Demo
+
+![Home page](screenshots/home.png)
+![Search results](screenshots/results.png)
+
 ## Run
 
 Use Python 3.10 to 3.12.
