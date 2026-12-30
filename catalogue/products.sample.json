@@ -1,0 +1,4 @@
+[
+  {"product_id": "R001", "barcode": "DEMO0001", "category": "rings",
+   "image_path": "rings/R001.jpg", "metadata": {"material": "gold"}}
+]

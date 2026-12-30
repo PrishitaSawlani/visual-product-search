@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LookAlike · Visual Jewellery Search</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Jost:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#1d100d;color:#f4e7da;font-family:Jost,system-ui,sans-serif;transition:margin .3s}
+.wrap{max-width:1200px;margin:auto;padding:0 24px}
+nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding:18px 0}
+.brand,h1,h2,h3{font-family:"Playfair Display",Georgia,serif;font-weight:500}
+.brand{font-size:24px}
+form{flex:1;display:flex;max-width:420px;margin-left:auto;border:1px solid #f4e7da44;border-radius:40px;padding:4px}
+#q{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;padding:6px 14px}
+button{cursor:pointer;font:inherit;border:0;border-radius:40px;padding:9px 20px;background:#e9c9a0;color:#1d100d}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;padding:30px 0}
+h1{font-size:clamp(42px,6vw,72px);line-height:1.1;margin:0 0 18px}
+h1 em{color:#e9c9a0}
+.lead{font-weight:300;font-size:18px;line-height:1.6;max-width:480px}
+.ghost{background:none;border:1px solid #e9c9a0;color:#e9c9a0;margin-left:8px}
+.mosaic{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:190px;gap:14px}
+.tile{border-radius:18px;background:#f4e7da;overflow:hidden}
+.tile:first-child{grid-row:span 2}
+.tile img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.tile:hover img{transform:scale(1.08)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.step{background:linear-gradient(140deg,#8a3b22,#4a2015);border-radius:18px;padding:20px;font-weight:300}
+.step h3{margin:0 0 6px;font-size:22px}
+.shop{background:#f4e7da;color:#2a1712;margin-top:40px;padding:30px 0 60px;min-height:60vh}
+h2{font-size:34px;margin:10px 0}
+#chips{display:flex;gap:10px;flex-wrap:wrap}
+#chips button{background:none;border:1px solid #2a171244;text-transform:capitalize}
+#chips button:hover{background:#2a1712;color:#f4e7da}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+.card{position:relative;background:#fffaf4;border-radius:16px;padding:10px 10px 14px;transition:.25s}
+.card:hover{transform:translateY(-6px);box-shadow:0 14px 30px #4a201533}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.heart{position:absolute;top:16px;right:16px;padding:3px 10px;background:#fffc}
+.name{margin-top:10px;text-transform:capitalize}
+.price{font-weight:600;margin-right:8px}
+.note{font-size:12px;color:#8a3b22}
+aside{position:fixed;inset:0 0 0 auto;width:320px;max-width:90vw;background:#2b1812;padding:20px;overflow:auto;transform:translateX(110%);transition:transform .3s;box-shadow:-10px 0 40px #0008;z-index:3}
+body.open aside{transform:none}
+@media(min-width:900px){body.open{margin-right:320px}}
+.drop{display:block;border:2px dashed #e9c9a077;border-radius:16px;padding:30px 12px;text-align:center;cursor:pointer;margin:16px 0}
+#query{display:none;width:100%;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+<div class="brand">LookAlike<sup>✦</sup></div>
+<form id="form"><input id="q" placeholder="Search name, category, material" autocomplete="off"><button>Search</button></form>
+<button class="camera">📷 Search by image</button>
+</nav>
+<section class="hero">
+<div>
+<h1>Find jewellery that <em>looks like</em> the one you love</h1>
+<p class="lead">LookAlike is a visual similarity search project. Upload a photo and it uses CLIP and DINOv2 to find similar pieces in the catalogue, then looks for matching designs in other categories. No product codes or exact words needed.</p>
+<button class="camera">Try image search</button>
+<button class="ghost" id="explore">Explore collection</button>
+</div>
+<div class="mosaic" id="mosaic"></div>
+</section>
+<section class="steps">
+<div class="step"><h3>1 · Upload</h3>Choose or drop a photo of a piece you like.</div>
+<div class="step"><h3>2 · Understand</h3>AI models read its category, shape and pattern.</div>
+<div class="step"><h3>3 · Discover</h3>See close matches first, then similar designs.</div>
+</section>
+</div>
+<section class="shop" id="shop"><div class="wrap">
+<h2>The <em>collection</em></h2>
+<div id="chips"></div>
+<p id="status"></p>
+<div id="results"></div>
+</div></section>
+<aside>
+<button id="close">✕ Close</button>
+<h3>Search by image</h3>
+<label class="drop" id="drop">Click or drop an image here<input type="file" id="file" accept="image/*" hidden></label>
+<img id="query" alt="Searched image">
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+function el(parent, tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+function picture(parent, p) {
+  const img = el(parent, "img");
+  img.src = p.image_path;
+  img.alt = (p.metadata || {}).name || p.category;
+  img.loading = "lazy";
+}
+function grid(items, title) {
+  if (title) el($("results"), "h3", "", title);
+  const box = el($("results"), "div", "grid");
+  for (const p of items) {
+    const m = p.metadata || {};
+    const card = el(box, "div", "card");
+    picture(card, p);
+    const heart = el(card, "button", "heart", "♡");
+    heart.onclick = () => heart.textContent = heart.textContent === "♡" ? "♥" : "♡";
+    el(card, "div", "name", m.name || p.product_id.replace(/[_-]/g, " "));
+    if (m.price) el(card, "span", "price", "₹ " + m.price);
+    if (m.stock === 1) el(card, "span", "note", "Only 1 left!");
+  }
+}
+const toShop = () => $("shop").scrollIntoView();
+async function request(url, options) {
+  $("status").textContent = "Searching…";
+  $("results").textContent = "";
+  const res = await fetch(url, options);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail);
+  return data;
+}
+async function keyword() {
+  try {
+    const data = await request("images/catalogue?q=" + encodeURIComponent($("q").value));
+    $("status").textContent = `Showing ${data.items.length} of ${data.total} pieces`;
+    grid(data.items);
+    return data.items;
+  } catch (e) { $("status").textContent = "Search failed: " + e.message; return []; }
+}
+async function imageSearch(file) {
+  if (!file) return;
+  $("query").src = URL.createObjectURL(file);
+  $("query").style.display = "block";
+  const body = new FormData();
+  body.append("file", file);
+  body.append("top_k", 12);
+  toShop();
+  try {
+    const data = await request("images/search", { method: "POST", body });
+    $("status").textContent = "Looks like: " + data.detected_category;
+    grid(data.same_category, "Closest matches");
+    if (data.similar_design.length) grid(data.similar_design, "Similar designs you may like");
+  } catch (e) { $("status").textContent = "Search failed: " + e.message; }
+}
+document.querySelectorAll(".camera").forEach(b => b.onclick = () => document.body.classList.add("open"));
+$("close").onclick = () => document.body.classList.remove("open");
+$("explore").onclick = toShop;
+$("form").onsubmit = e => { e.preventDefault(); keyword(); toShop(); };
+$("file").onchange = () => { imageSearch($("file").files[0]); $("file").value = ""; };
+$("drop").ondragover = e => e.preventDefault();
+$("drop").ondrop = e => { e.preventDefault(); imageSearch(e.dataTransfer.files[0]); };
+keyword().then(items => {
+  const categories = [...new Set(items.map(p => p.category))];
+  for (const name of ["", ...categories]) {
+    el($("chips"), "button", "", name || "All").onclick = () => { $("q").value = name; keyword(); };
+  }
+  const featured = categories.map(c => items.find(p => p.category === c));
+  for (const p of [...new Set([...featured, ...items])].slice(0, 3)) picture(el($("mosaic"), "div", "tile"), p);
+});
+</script>
+</body>
+</html>
